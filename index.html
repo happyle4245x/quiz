@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML/CSS Quiz Game</title>
+    <!-- Load Tailwind CSS for modern, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for aesthetic enhancements */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Light gray background */
+        }
+        .quiz-container {
+            /* Centers the card on the screen */
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .quiz-card {
+            background-color: #ffffff;
+            border-radius: 1.5rem; /* Rounded corners */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+        }
+        .option-button {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .option-button:hover:not(.correct):not(.incorrect) {
+            background-color: #f3f4f6; /* Subtle hover effect */
+        }
+        /* Styles for correct and incorrect answers */
+        .correct {
+            background-color: #10b981 !important; /* Green */
+            color: white !important;
+            border-color: #059669 !important;
+        }
+        .incorrect {
+            background-color: #ef4444 !important; /* Red */
+            color: white !important;
+            border-color: #dc2626 !important;
+        }
+        /* Custom primary button for Next/Restart */
+        .primary-btn {
+            background-color: #3b82f6; /* Blue */
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .primary-btn:hover {
+            background-color: #2563eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <div class="quiz-card">
+            <h2 class="text-3xl font-extrabold text-gray-900 mb-6 text-center">
+                HTML & CSS Knowledge Check
+            </h2>
+            
+            <!-- Question and Options Area (Visible during the quiz) -->
+            <div id="quiz-area">
+                <p id="question-text" class="text-xl font-semibold text-gray-800 mb-6"></p>
+                <div id="options-container" class="space-y-4 mb-6">
+                    <!-- Option buttons will be injected here by JavaScript -->
+                </div>
+                
+                <!-- Feedback Message -->
+                <p id="feedback" class="text-center font-medium h-6 mb-6"></p>
+
+                <!-- Navigation Button -->
+                <button id="next-btn" class="primary-btn w-full py-3 rounded-xl font-bold uppercase tracking-wider shadow-md opacity-0 pointer-events-none" disabled>
+                    Next Question
+                </button>
+            </div>
+            
+            <!-- Results Area (Hidden until the quiz is complete) -->
+            <div id="results-area" class="hidden text-center">
+                <h3 class="text-2xl font-bold text-gray-900 mb-4">Quiz Complete!</h3>
+                <p class="text-lg text-gray-700 mb-6">You scored <span id="score-display" class="font-extrabold text-3xl text-blue-600">0</span> out of <span id="total-display">0</span>.</p>
+                <p id="score-message" class="text-xl font-semibold mb-8"></p>
+                <button id="restart-btn" class="primary-btn w-full py-3 rounded-xl font-bold uppercase tracking-wider shadow-lg">
+                    Restart Quiz
+                </button>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // --- QUIZ DATA: Add more questions here! ---
+        const quizData = [
+            {
+                question: "What does HTML stand for?",
+                options: [
+                    "Hyper Tool Markup Language",
+                    "HyperText Markup Language",
+                    "Home Tool Management Language",
+                    "High Technology Modern Language"
+                ],
+                answer: "HyperText Markup Language"
+            },
+            {
+                question: "Which CSS property is used for changing the text color of an element?",
+                options: [
+                    "background-color",
+                    "text-color",
+                    "color",
+                    "font-color"
+                ],
+                answer: "color"
+            },
+            {
+                question: "Which HTML tag is used to define an internal style sheet?",
+                options: [
+                    "<script>",
+                    "<style>",
+                    "<css>",
+                    "<link>"
+                ],
+                answer: "<style>"
+            },
+            {
+                question: "Which CSS property controls the spacing between lines of text?",
+                options: [
+                    "letter-spacing",
+                    "word-spacing",
+                    "line-height",
+                    "text-spacing"
+                ],
+                answer: "line-height"
+            },
+            {
+                question: "What is the correct HTML element for inserting a line break?",
+                options: [
+                    "<lb>",
+                    "<break>",
+                    "<br>",
+                    "<newline>"
+                ],
+                answer: "<br>"
+            }
+        ];
+
+        // --- GAME STATE VARIABLES ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // --- DOM REFERENCES ---
+        const quizArea = document.getElementById('quiz-area');
+        const resultsArea = document.getElementById('results-area');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const feedback = document.getElementById('feedback');
+
+        // --- GAME FUNCTIONS ---
+
+        /**
+         * Loads and displays the current question and its options.
+         */
+        function loadQuestion() {
+            answered = false;
+            // Hide and disable the next button
+            nextBtn.classList.add('opacity-0', 'pointer-events-none');
+            nextBtn.disabled = true;
+            feedback.textContent = '';
+            optionsContainer.innerHTML = ''; // Clear previous options
+
+            if (currentQuestionIndex < quizData.length) {
+                const currentQuiz = quizData[currentQuestionIndex];
+                questionText.textContent = `${currentQuestionIndex + 1}. ${currentQuiz.question}`;
+
+                // Create a button for each option
+                currentQuiz.options.forEach(option => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.classList.add(
+                        'option-button', 
+                        'w-full', 'py-3', 'px-4', 
+                        'border-2', 'border-gray-200', 'text-left', 
+                        'rounded-xl', 'text-gray-700', 'font-medium'
+                    );
+                    button.addEventListener('click', () => handleAnswer(button, option, currentQuiz.answer));
+                    optionsContainer.appendChild(button);
+                });
+            } else {
+                showResults(); // End of quiz
+            }
+        }
+
+        /**
+         * Checks the user's selected answer and provides feedback.
+         */
+        function handleAnswer(selectedButton, selectedOption, correctAnswer) {
+            if (answered) return; 
+
+            answered = true;
+            let isCorrect = selectedOption === correctAnswer;
+
+            // Apply styling based on correctness
+            selectedButton.classList.add(isCorrect ? 'correct' : 'incorrect');
+
+            // Disable all buttons and highlight the correct answer
+            Array.from(optionsContainer.children).forEach(button => {
+                button.disabled = true; 
+                if (button.textContent === correctAnswer) {
+                    button.classList.add('correct');
+                }
+            });
+
+            // Update score and feedback text
+            if (isCorrect) {
+                score++;
+                feedback.textContent = "Correct!";
+                feedback.classList.remove('text-red-500');
+                feedback.classList.add('text-green-600');
+            } else {
+                feedback.textContent = "Incorrect. The correct answer is highlighted.";
+                feedback.classList.remove('text-green-600');
+                feedback.classList.add('text-red-500');
+            }
+
+            // Show the next button
+            nextBtn.classList.remove('opacity-0', 'pointer-events-none');
+            nextBtn.disabled = false;
+        }
+
+        /**
+         * Advances to the next question or shows results.
+         */
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        /**
+         * Displays the final quiz results.
+         */
+        function showResults() {
+            quizArea.classList.add('hidden');
+            resultsArea.classList.remove('hidden');
+
+            const totalQuestions = quizData.length;
+            document.getElementById('score-display').textContent = score;
+            document.getElementById('total-display').textContent = totalQuestions;
+
+            let message = "Keep learning and practicing!";
+            if (score === totalQuestions) {
+                message = "Perfect Score! You are an HTML/CSS master!";
+            } else if (score >= totalQuestions / 2) {
+                message = "Great effort! You have a solid understanding.";
+            }
+
+            document.getElementById('score-message').textContent = message;
+        }
+
+        /**
+         * Resets the game state and starts over.
+         */
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            resultsArea.classList.add('hidden');
+            quizArea.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        // --- EVENT LISTENERS ---
+        nextBtn.addEventListener('click', nextQuestion);
+        restartBtn.addEventListener('click', restartQuiz);
+
+        // --- INITIALIZATION ---
+        window.onload = loadQuestion;
+
+    </script>
+</body>
+</html>
